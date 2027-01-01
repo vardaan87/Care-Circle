@@ -1,0 +1,39 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Prata&display=swap");
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+* {
+  font-family: Outfit;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+.navbar-font {
+  font-family: "Outfit", sans-serif;
+}
+
+.prata-regular {
+  font-family: "Prata", serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@media (max-width: 640px) {
+  .Toastify__toast-container {
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    padding: 0;
+  }
+}
