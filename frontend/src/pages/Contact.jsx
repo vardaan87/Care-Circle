@@ -14,13 +14,10 @@ const Contact = () => (
       account? Reach out using the details below.
     </p>
 
-    <p className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      These are temporary sample contact details. Replace them in{" "}
-      <code className="font-semibold">src/config/siteDetails.js</code> before
-      publishing the site.
-    </p>
-
-    <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label="Contact details">
+    <section
+      className="mt-8 grid gap-4 md:grid-cols-3"
+      aria-label="Contact details"
+    >
       <article className="rounded-2xl border border-[#e2e9e3] bg-[#fffdf8] p-6">
         <p className="text-sm font-semibold uppercase tracking-wide text-[#71827b]">
           Email

@@ -215,7 +215,7 @@ const getPublicCharities = async (_req, res) => {
           required: false,
         },
       ],
-      order: [["createdAt", "DESC"]],
+      order: [["createdAt", "ASC"]],
     });
 
     return res.status(200).json({
