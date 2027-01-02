@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useSearchParams } from "react-router-dom";
+import getCharityImageUrl from "../utils/charityImageUrl";
 
 const charitiesUrl = "http://localhost:3000/charities";
 const authUrl = "http://localhost:3000/auth";
@@ -86,6 +87,16 @@ const Donate = ({ token, onLogout }) => {
     (charity) => charity.id === selectedCharityId,
   );
   const projects = selectedCharity?.projects || [];
+  const selectedProject = projects.find(
+    (project) => project.id === selectedProjectId,
+  );
+  const formattedAmount = amount
+    ? new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      }).format(Number(amount))
+    : "";
 
   const handleCharityChange = (event) => {
     setSelectedCharityId(event.target.value);
@@ -137,7 +148,11 @@ const Donate = ({ token, onLogout }) => {
               paymentResponse,
               { headers: { Authorization: `Bearer ${token}` } },
             );
-            setSuccessMessage(verificationResponse.data.message);
+            setSuccessMessage(
+              verificationResponse.data.notificationSent === false
+                ? `${verificationResponse.data.message} Confirmation email could not be sent.`
+                : verificationResponse.data.message,
+            );
             setAmount("");
           } catch (error) {
             if (error.response?.status === 401) {
@@ -230,13 +245,22 @@ const Donate = ({ token, onLogout }) => {
           There are no approved charities to donate to yet.
         </p>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
           <form
-            className="flex flex-col gap-5 rounded-2xl border border-[#e2e9e3] bg-[#fffdf8] p-6 shadow-sm sm:p-8"
+            className="flex min-w-0 flex-col gap-5 rounded-2xl border border-[#e2e9e3] bg-[#fffdf8] p-6 shadow-sm sm:p-8"
             onSubmit={handleDonate}
           >
+            <div>
+              <h2 className="text-xl font-semibold text-[#275c52]">
+                Donation details
+              </h2>
+              <p className="mt-1 text-sm text-[#71827b]">
+                Confirm the cause and amount before continuing to secure
+                checkout.
+              </p>
+            </div>
             <label className="flex flex-col gap-2 text-sm font-medium text-[#52645d]">
-              Charity
+              Choose a charity to support
               <select
                 className="rounded-lg border border-[#d5e0d9] bg-white px-4 py-3 text-[#243b36] outline-none focus:border-[#4f8a78] focus:ring-2 focus:ring-[#4f8a78]/20"
                 value={selectedCharityId}
@@ -251,6 +275,39 @@ const Donate = ({ token, onLogout }) => {
                 ))}
               </select>
             </label>
+
+            {selectedCharity && (
+              <article className="overflow-hidden rounded-xl border border-[#d5e0d9] bg-white">
+                {selectedCharity.imageUrl ? (
+                  <img
+                    className="h-48 w-full object-cover"
+                    src={getCharityImageUrl(selectedCharity.imageUrl)}
+                    alt={selectedCharity.name}
+                  />
+                ) : (
+                  <div className="flex h-36 items-center justify-center bg-[#edf4ee] px-5 text-center text-lg font-semibold text-[#52766d]">
+                    {selectedCharity.name}
+                  </div>
+                )}
+                <div className="p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#a45a16]">
+                    You’re supporting
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold text-[#275c52]">
+                    {selectedCharity.name}
+                  </h2>
+                  <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-[#71827b]">
+                    {selectedCharity.description}
+                  </p>
+                  <Link
+                    className="mt-3 inline-block text-sm font-semibold text-[#275c52] underline underline-offset-4"
+                    to={`/causes/${selectedCharity.id}`}
+                  >
+                    Read about this cause
+                  </Link>
+                </div>
+              </article>
+            )}
 
             {projects.length > 0 && (
               <label className="flex flex-col gap-2 text-sm font-medium text-[#52645d]">
@@ -323,21 +380,37 @@ const Donate = ({ token, onLogout }) => {
             </p>
           </form>
 
-          <aside className="h-fit rounded-2xl bg-[#edf4ee] p-6 sm:p-8">
-            <h2 className="text-xl font-semibold text-[#275c52]">
-              Your contribution
+          <aside className="h-fit min-w-0 rounded-2xl bg-[#edf4ee] p-6 sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#a45a16]">
+              Donation summary
+            </p>
+            <h2 className="mt-2 text-xl font-semibold text-[#275c52]">
+              {selectedCharity?.name || "Choose a cause"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[#61736b]">
               {selectedCharity
-                ? `You’re supporting ${selectedCharity.name}.`
-                : "Choose a charity to see your donation details."}
+                ? selectedProject
+                  ? `Your donation will support the ${selectedProject.name} project.`
+                  : "Your donation will support this charity’s work."
+                : "Select a charity to see exactly which cause your donation will support."}
             </p>
-            {selectedProjectId && (
-              <p className="mt-3 text-sm font-medium text-[#52645d]">
-                Project:{" "}
-                {projects.find((project) => project.id === selectedProjectId)
-                  ?.name || ""}
-              </p>
+            {formattedAmount && (
+              <div className="mt-5 rounded-xl border border-[#d5e0d9] bg-white/70 p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-[#71827b]">
+                  Donation amount
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-[#275c52]">
+                  {formattedAmount}
+                </p>
+              </div>
+            )}
+            {selectedCharity && (
+              <Link
+                className="mt-4 inline-block text-sm font-semibold text-[#275c52] underline underline-offset-4"
+                to={`/causes/${selectedCharity.id}`}
+              >
+                View cause details
+              </Link>
             )}
             <div className="mt-6 border-t border-[#d5e0d9] pt-5">
               <Link

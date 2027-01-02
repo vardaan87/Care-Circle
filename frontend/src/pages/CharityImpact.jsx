@@ -102,7 +102,11 @@ const CharityImpact = ({ token, onLogout }) => {
             headers: { Authorization: `Bearer ${token}` },
           });
 
-      toast.success(response.data.message);
+      if (response.data.notificationWarning) {
+        toast.warning(response.data.message);
+      } else {
+        toast.success(response.data.message);
+      }
       setForm(emptyUpdate);
       setEditingId(null);
       setIsLoading(true);

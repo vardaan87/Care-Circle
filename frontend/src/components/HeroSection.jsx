@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import slide1 from "../assets/hero_section_img1.png";
 import slide2 from "../assets/hero_section_img2.png";
@@ -55,16 +56,32 @@ const HeroSection = () => {
       aria-roledescription="carousel"
       aria-label="CareCircle image carousel"
     >
-      {images.map((image, index) => (
-        <img
-          key={image}
-          src={image}
-          alt={index === current ? `Featured slide ${index + 1}` : ""}
-          aria-hidden={index !== current}
-          className={slideClassName(index)}
-          draggable="false"
-        />
-      ))}
+      {images.map((image, index) =>
+        index === current ? (
+          <Link
+            key={image}
+            className={`${slideClassName(index)} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#275c52]`}
+            to="/donate"
+            aria-label={`Donate now — featured slide ${index + 1}`}
+          >
+            <img
+              className="h-full w-full object-contain"
+              src={image}
+              alt={`Featured slide ${index + 1}`}
+              draggable="false"
+            />
+          </Link>
+        ) : (
+          <img
+            key={image}
+            src={image}
+            alt=""
+            aria-hidden="true"
+            className={slideClassName(index)}
+            draggable="false"
+          />
+        ),
+      )}
       <button
         className="absolute left-10 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-[#275c52] shadow transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#275c52] sm:left-[12.5%]"
         type="button"

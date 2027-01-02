@@ -50,3 +50,26 @@ required for this upload flow.
 The backend adds the nullable `imagePath` column to an existing charities
 table on startup. Restart the backend after setting the S3 environment
 variables.
+
+## Email notifications
+
+Transactional emails are sent through Brevo after a donation is verified and
+recorded, and when a charity publishes a new impact update. Impact updates are
+emailed to users who previously donated to that charity (or to that specific
+project when the update is project-specific). Donation and update records are
+kept even if email delivery fails; failures are logged and surfaced in the API
+response where applicable. Automated reminders are not enabled.
+
+Add these settings to `backend/.env`, using an API key from Brevo and a sender
+address verified in your Brevo account:
+
+```env
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your-verified-sender@example.com
+BREVO_SENDER_NAME=CareCircle
+FRONTEND_BASE_URL=http://localhost:5173
+```
+
+`BREVO_SENDER_NAME` and `FRONTEND_BASE_URL` are optional; the defaults are
+`CareCircle` and `http://localhost:5173`. Keep the API key private and restart
+the backend after configuring it.

@@ -4,6 +4,8 @@ import validator from "validator";
 import Charity from "../models/charityModel.js";
 import CharityProject from "../models/charityProjectModel.js";
 import Donation from "../models/donationModel.js";
+import User from "../models/userModel.js";
+import { sendDonationConfirmation } from "../services/brevoEmailService.js";
 
 const getRazorpayConfig = () => {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -243,10 +245,25 @@ const verifyDonationPayment = async (req, res) => {
       paymentId,
     });
 
+    let notificationSent = true;
+    try {
+      const donor = await User.findByPk(req.userId, {
+        attributes: ["name", "email"],
+      });
+      if (!donor) {
+        throw new Error("Donor account was not found for confirmation email.");
+      }
+      await sendDonationConfirmation({ user: donor, donation });
+    } catch (notificationError) {
+      notificationSent = false;
+      console.error("Donation confirmation email delivery failed:", notificationError);
+    }
+
     return res.status(201).json({
       success: true,
       message: "Donation recorded successfully.",
       donation,
+      notificationSent,
     });
   } catch (error) {
     if (error.name === "SequelizeUniqueConstraintError") {

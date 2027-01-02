@@ -2,7 +2,10 @@ import validator from "validator";
 import Charity from "../models/charityModel.js";
 import CharityImpactUpdate from "../models/charityImpactUpdateModel.js";
 import CharityProject from "../models/charityProjectModel.js";
+import Donation from "../models/donationModel.js";
+import User from "../models/userModel.js";
 import getOwnedApprovedCharity from "../services/charityAccess.js";
+import { sendImpactUpdateNotifications } from "../services/brevoEmailService.js";
 
 const impactAttributes = [
   "id",
@@ -188,10 +191,56 @@ const createCharityImpactUpdate = async (req, res) => {
       charityId: result.charity.id,
     });
 
+    let notificationWarning = false;
+    try {
+      const donationWhere = { charityId: result.charity.id };
+      if (update.projectId) {
+        donationWhere.projectId = update.projectId;
+      }
+
+      const donorRows = await Donation.findAll({
+        attributes: ["userId"],
+        where: donationWhere,
+        group: ["userId"],
+      });
+      const donorIds = donorRows.map((donation) => donation.userId);
+      const donors = donorIds.length
+        ? await User.findAll({
+            where: { id: donorIds },
+            attributes: ["name", "email"],
+          })
+        : [];
+      const notificationResult = await sendImpactUpdateNotifications({
+        recipients: donors.map((donor) => ({
+          name: donor.name,
+          email: donor.email,
+        })),
+        charityName: result.charity.name,
+        update: impactUpdate,
+        projectName: update.projectId
+          ? (await CharityProject.findByPk(update.projectId, {
+              attributes: ["name"],
+            }))?.name
+          : null,
+      });
+      notificationWarning = notificationResult.failed > 0;
+      if (notificationWarning) {
+        console.error(
+          `Impact update email delivery incomplete: ${notificationResult.sent} sent, ${notificationResult.failed} failed.`,
+        );
+      }
+    } catch (notificationError) {
+      notificationWarning = true;
+      console.error("Impact update email notification failed:", notificationError);
+    }
+
     return res.status(201).json({
       success: true,
-      message: "Impact update published.",
+      message: notificationWarning
+        ? "Impact update published, but some donor emails could not be sent."
+        : "Impact update published.",
       update: impactUpdate,
+      notificationWarning,
     });
   } catch (error) {
     console.error("Charity impact creation error:", error);
