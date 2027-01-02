@@ -86,6 +86,37 @@ const sendDonationConfirmation = async ({ user, donation }) => {
   });
 };
 
+const sendCharityApprovalEmail = async ({ user, charity }) => {
+  const greeting = user.name ? `Hi ${user.name},` : "Hello,";
+  const causesUrl = new URL(
+    `/causes/${encodeURIComponent(charity.id)}`,
+    process.env.FRONTEND_BASE_URL?.trim() || "http://localhost:5173",
+  ).toString();
+  const subject = `Your charity, ${charity.name}, has been approved`;
+  const textContent = [
+    greeting,
+    "",
+    `Good news! ${charity.name} has been approved on CareCircle.`,
+    "Your charity is now visible in the causes directory. You can manage its profile and add projects from your account.",
+    `View your charity: ${causesUrl}`,
+  ].join("\n");
+  const htmlContent = `
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#243b36">
+      <h1 style="color:#275c52">Your charity has been approved</h1>
+      <p>${escapeHtml(greeting)}</p>
+      <p>Good news! <strong>${escapeHtml(charity.name)}</strong> has been approved on CareCircle.</p>
+      <p>Your charity is now visible in the causes directory. You can manage its profile and add projects from your account.</p>
+      <p><a href="${escapeHtml(causesUrl)}" style="color:#275c52">View your charity</a></p>
+    </div>`;
+
+  await sendTransactionalEmail({
+    email: user.email,
+    subject,
+    htmlContent,
+    textContent,
+  });
+};
+
 const sendImpactUpdateNotification = async ({
   email,
   donorName,
@@ -179,6 +210,7 @@ const sendImpactUpdateNotifications = async ({
 };
 
 export {
+  sendCharityApprovalEmail,
   sendDonationConfirmation,
   sendImpactUpdateNotifications,
 };

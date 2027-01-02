@@ -54,11 +54,13 @@ variables.
 ## Email notifications
 
 Transactional emails are sent through Brevo after a donation is verified and
-recorded, and when a charity publishes a new impact update. Impact updates are
+recorded, when an admin approves a charity, and when a charity publishes a new
+impact update. Approval emails go to the charity owner. Impact updates are
 emailed to users who previously donated to that charity (or to that specific
-project when the update is project-specific). Donation and update records are
-kept even if email delivery fails; failures are logged and surfaced in the API
-response where applicable. Automated reminders are not enabled.
+project when the update is project-specific). Donation, approval, and update
+records are kept even if email delivery fails; failures are logged and
+surfaced in the API response where applicable. Automated reminders are not
+enabled.
 
 Add these settings to `backend/.env`, using an API key from Brevo and a sender
 address verified in your Brevo account:

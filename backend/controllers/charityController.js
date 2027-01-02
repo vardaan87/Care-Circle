@@ -7,6 +7,7 @@ import {
   serializeCharity,
   uploadCharityImage as storeCharityImage,
 } from "../services/charityImageService.js";
+import { sendCharityApprovalEmail } from "../services/brevoEmailService.js";
 
 const applicationAttributes = [
   "id",
@@ -303,10 +304,30 @@ const reviewCharityApplication = async (req, res) => {
       reviewedBy: req.userId,
     });
 
+    let notificationSent;
+    let message = `Charity application ${status}.`;
+    if (status === "approved") {
+      try {
+        const owner = await User.findByPk(charity.userId, {
+          attributes: ["name", "email"],
+        });
+        if (!owner) {
+          throw new Error("Charity owner was not found for approval email.");
+        }
+        await sendCharityApprovalEmail({ user: owner, charity });
+        notificationSent = true;
+      } catch (notificationError) {
+        notificationSent = false;
+        message = "Charity approved, but the approval email could not be sent.";
+        console.error("Charity approval email delivery failed:", notificationError);
+      }
+    }
+
     return res.status(200).json({
       success: true,
-      message: `Charity application ${status}.`,
+      message,
       charity,
+      ...(status === "approved" && { notificationSent }),
     });
   } catch (error) {
     console.error("Charity review error:", error);
